@@ -14,8 +14,12 @@ USER_AGENT = f"rakiura-py/{__version__}"
 FILE_TEXT_MAX_BYTES = 50 * 1024
 MAX_NUMBERS = 20
 NOTE_MAX_CHARS = 4000
+NOTEBOOK_MAX_BYTES = 25 * 1024 * 1024
 
 HTTP_TIMEOUT_SECONDS = 15
+# Uploading a notebook of up to 25 MB, and Colab handing over a big notebook, can take longer.
+UPLOAD_TIMEOUT_SECONDS = 120
+COLAB_NOTEBOOK_TIMEOUT_SECONDS = 60
 GIT_TIMEOUT_SECONDS = 5
 
 # Plain http is allowed only to these, for testing against a local Rakiura.

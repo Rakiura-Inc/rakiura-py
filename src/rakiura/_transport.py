@@ -8,8 +8,9 @@ import json
 import urllib.error
 import urllib.request
 from typing import Any
+from urllib.parse import urlsplit
 
-from ._config import API_PREFIX, HTTP_TIMEOUT_SECONDS, USER_AGENT
+from ._config import API_PREFIX, HTTP_TIMEOUT_SECONDS, UPLOAD_TIMEOUT_SECONDS, USER_AGENT
 from ._session import RakiuraError, session
 
 Payload = dict[str, Any]
@@ -18,6 +19,8 @@ FIRST_REDIRECT_STATUS = 300
 FIRST_ERROR_STATUS = 400
 
 BASE_HEADERS = {"Accept": "application/json", "User-Agent": USER_AGENT}
+# Never sent to an upload address, whatever the server's reply asks for.
+NEVER_UPLOADED_HEADERS = frozenset({"authorization", "cookie", "proxy-authorization"})
 
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -27,7 +30,9 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
         return None
 
 
-def _send_with_requests(requests: Any, method: str, url: str, headers: dict[str, str], data: bytes | None):
+def _send_with_requests(
+    requests: Any, method: str, url: str, headers: dict[str, str], data: bytes | None, timeout: float
+):
     # An explicit (no-op) auth stops requests from replacing the key's
     # Authorization header with a ~/.netrc entry; proxies still apply.
     resp = requests.request(
@@ -35,31 +40,34 @@ def _send_with_requests(requests: Any, method: str, url: str, headers: dict[str,
         url,
         headers=headers,
         data=data,
-        timeout=HTTP_TIMEOUT_SECONDS,
+        timeout=timeout,
         allow_redirects=False,
         auth=lambda r: r,
     )
     return resp.status_code, resp.text
 
 
-def _send_with_urllib(method: str, url: str, headers: dict[str, str], data: bytes | None):
+def _send_with_urllib(method: str, url: str, headers: dict[str, str], data: bytes | None, timeout: float):
     opener = urllib.request.build_opener(_NoRedirect())
-    # The caller only ever passes an address url_allowed() accepted: https, or http to this computer.
+    # The caller only ever passes an address url_allowed() accepted: https, or http to this computer
+    # (an upload address: https only).
     req = urllib.request.Request(url, data=data, headers=headers, method=method)  # noqa: S310 - see above
     try:
-        with opener.open(req, timeout=HTTP_TIMEOUT_SECONDS) as resp:
+        with opener.open(req, timeout=timeout) as resp:
             return resp.status, resp.read().decode("utf-8", "replace")
     except urllib.error.HTTPError as http_err:
         return http_err.code, http_err.read().decode("utf-8", "replace")
 
 
-def _send(method: str, url: str, headers: dict[str, str], data: bytes | None) -> tuple[int, str]:
+def _send(
+    method: str, url: str, headers: dict[str, str], data: bytes | None, timeout: float = HTTP_TIMEOUT_SECONDS
+) -> tuple[int, str]:
     """One request, redirects NOT followed (a 3xx comes back as its status)."""
     try:
         import requests  # optional, and looked up on each call
     except ImportError:
-        return _send_with_urllib(method, url, headers, data)
-    return _send_with_requests(requests, method, url, headers, data)
+        return _send_with_urllib(method, url, headers, data, timeout)
+    return _send_with_requests(requests, method, url, headers, data, timeout)
 
 
 def error_message(payload: Payload, status: int) -> str:
@@ -115,6 +123,33 @@ def public_post(url: str, path: str, body: Payload) -> Payload:
         msg = f"rakiura: {error_message(payload, status)}"
         raise RakiuraError(msg, error_code(payload), status=status)
     return payload
+
+
+def put_upload(url: str, headers: dict[str, str], data: bytes) -> int:
+    """PUT ``data`` to a storage upload address the server signed; return the HTTP status.
+
+    This is not a Rakiura call: the address is not the Rakiura one, so no key,
+    no cookie and no Rakiura headers go with it, only the ``headers`` the
+    server signed for it. https only, redirects never followed. Raises
+    RakiuraError when the address is not https or the upload cannot be sent;
+    the message never names the address, because it carries a token.
+    """
+    parts = urlsplit(url) if isinstance(url, str) else None
+    if parts is None or parts.scheme != "https" or not parts.hostname:
+        msg = "rakiura: Rakiura gave an upload address that is not https, so nothing was sent."
+        raise RakiuraError(msg, "upload_not_https")
+    send_headers = {"User-Agent": USER_AGENT}
+    send_headers.update({
+        name: value
+        for name, value in headers.items()
+        if isinstance(name, str) and isinstance(value, str) and name.lower() not in NEVER_UPLOADED_HEADERS
+    })
+    try:
+        status, _text = _send("PUT", url, send_headers, data, timeout=UPLOAD_TIMEOUT_SECONDS)
+    except Exception as exc:  # offline, DNS, refused, timeout: one line, no traceback, no address
+        msg = f"rakiura: the notebook upload did not go through ({exc.__class__.__name__})."
+        raise RakiuraError(msg) from exc
+    return status
 
 
 def keyed_request(method: str, path: str, body: Payload | None) -> tuple[int, Payload]:
