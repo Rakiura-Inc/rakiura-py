@@ -37,6 +37,8 @@ rakiura.done("exercise-1", figures=[fig])  # ticks it and adds the figure to the
 rakiura.submit()  # when you're ready, sends the step for review
 ```
 
+To hand in the notebook itself, see [Handing in the notebook itself](#handing-in-the-notebook-itself).
+
 The first time, `rakiura.start()` prints a link like
 `https://labs.rakiura.co/oauth/device?code=WXYZ-BCDF`. Open it while signed in to Rakiura, check
 that the code matches the one in your notebook, pick your lab and click **Allow**. The cell
@@ -112,6 +114,30 @@ note. It goes through the same checks as the Submit button on the step page. Not
 unless you run `submit()` or `done(..., submit=True)`. A key can submit at most 10 times a day.
 When your commit is pushed to GitHub and unedited, a link to the notebook is attached too
 (`rakiura.share_notebook()` prints it).
+
+## Handing in the notebook itself
+
+The last cell of a notebook can put a copy of the notebook, outputs included, on its step:
+
+```python
+rakiura.hand_in("exercise-1")  # the step that part counts toward
+rakiura.hand_in(step="ONB-002-D6")  # or name the step
+rakiura.hand_in("exercise-1", submit=True, note="...")  # and send the step for review
+```
+
+It prints, for example, `rakiura: Your notebook is on ONB-002-D6, ready to hand in.` It works the
+same for a notebook from a private repository or a copy in your Drive, and nothing needs to be
+pushed to GitHub.
+
+- In Colab the notebook is read as it is now. In Jupyter and VS Code the saved file is read, so
+  save the notebook first; the helper reminds you.
+- A part uses the run from `rakiura.start(...)`, as `done(part)` does. With no part and no step,
+  the part of your last `done(...)` is used. `title="..."` names the file on the step.
+- Up to 25 MB. A bigger notebook is refused before anything is sent: clear the biggest outputs,
+  save, and run the cell again.
+- The notebook goes straight to Rakiura's file storage, at an https upload address Rakiura signs
+  for that one file. Your key is never sent there, and the address is never printed.
+- Nothing is submitted for review unless you pass `submit=True` or run `rakiura.submit()`.
 
 ## Figures, numbers and files
 

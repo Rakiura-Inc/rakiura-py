@@ -1,12 +1,13 @@
 """rakiura: log your progress on Rakiura Labs steps from a Jupyter notebook.
 
-Four lines::
+Five lines::
 
     import rakiura
     rakiura.start(notebook="onboarding/tutorial_1.ipynb")  # first time: open the link, click Allow
     rakiura.done("part-2")                                  # ticks that part on its step
     rakiura.done("exercise-1", figures=[fig])               # ticks it and adds the figure
     rakiura.submit()                                        # only when you choose: sends the step for review
+    rakiura.hand_in("exercise-1")                           # puts a copy of this notebook on its step
 
 Design rules:
 
@@ -37,7 +38,7 @@ The cell-tag functions of 0.1 (``me``, ``checkpoint``, ``stage_figure`` ...)
 still work.
 
 Where things are: ``_login`` (connecting), ``_runs`` (start), ``_steps``
-(done, submit), ``_artifacts`` (stage_*), ``_cells`` (the 0.1 cell tags),
+(done, submit), ``_artifacts`` (stage_*), ``_handin`` (hand_in), ``_cells`` (the 0.1 cell tags),
 ``_transport`` (HTTP), ``_credentials`` (the saved key).
 """
 
@@ -49,6 +50,7 @@ from ._config import DEFAULT_URL as DEFAULT_URL
 from ._config import FILE_TEXT_MAX_BYTES as FILE_TEXT_MAX_BYTES
 from ._config import KEY_PREFIX as KEY_PREFIX
 from ._config import MAX_NUMBERS as MAX_NUMBERS
+from ._handin import hand_in
 from ._login import login, logout
 from ._runs import share_notebook, start
 from ._session import RakiuraError
@@ -73,6 +75,7 @@ __all__ = [
     "checkpoint",
     "checkpoint_cell",
     "done",
+    "hand_in",
     "login",
     "logout",
     "me",

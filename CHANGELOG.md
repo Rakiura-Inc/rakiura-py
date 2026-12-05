@@ -6,18 +6,28 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ## Unreleased
 
-Nothing changes for a notebook.
+Nothing yet.
+
+## 0.4.0 - 2026-12-04
+
+### Added
+
+- `rakiura.hand_in(part=None, *, step=None, title=None, submit=False, note=None)` puts a copy of
+  the notebook, outputs included, on its step, so a notebook from a private repository or a Drive
+  copy can be handed in without a GitHub link. In Colab it reads the live notebook; in Jupyter
+  and VS Code it reads the saved file and reminds you to save first. Up to 25 MB, checked before
+  anything is sent. The notebook is uploaded straight to storage at an https address Rakiura signs
+  for it (`POST /notebooks/presign`), with no key or cookie sent there, then added to the step
+  (`POST /notebooks/stage`). `submit=True` then sends the step for review, as `rakiura.submit()`.
+  Like every call, it prints one line and returns False instead of raising.
+- pip-audit and OpenSSF Scorecard workflows, SECURITY.md (private vulnerability reports),
+  CONTRIBUTING.md, CODEOWNERS and `.copier-answers.yml` for template updates.
 
 ### Changed
 
 - CI calls Rakiura-Inc's shared workflows (tests, git hooks, release) instead of carrying its own
   steps. A release now also records build provenance for the wheel and sdist.
 - Lint now limits function complexity (ruff C901 and PLR rules), as in the Rakiura template.
-
-### Added
-
-- pip-audit and OpenSSF Scorecard workflows, SECURITY.md (private vulnerability reports),
-  CONTRIBUTING.md, CODEOWNERS and `.copier-answers.yml` for template updates.
 
 ## 0.3.1 - 2026-11-03
 
