@@ -21,4 +21,4 @@ jobs:
     name: Git hooks
     permissions:
       contents: read  # check out the repository
-    uses: Rakiura-Inc/.github/.github/workflows/git-hooks.yml@a9d8c7ab6db197d7b715098d6f91dd462fd8e87e  # v1.0.0
+    uses: Rakiura-Inc/.github/.github/workflows/git-hooks.yml@a9d8ff0ebb33bc4abc518ac60733a2e72da13348  # v1.0.0
