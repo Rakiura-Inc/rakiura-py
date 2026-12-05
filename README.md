@@ -132,7 +132,7 @@ pushed to GitHub.
 - In Colab the notebook is read as it is now. In Jupyter and VS Code the saved file is read, so
   save the notebook first; the helper reminds you.
 - A part uses the run from `rakiura.start(...)`, as `done(part)` does. With no part and no step,
-  the part of your last `done(...)` is used. `title="..."` names the file on the step.
+  the part of your last `done(...)` is used. `title="..."` names the file on the step (up to 200 characters).
 - Up to 25 MB. A bigger notebook is refused before anything is sent: clear the biggest outputs,
   save, and run the cell again.
 - The notebook goes straight to Rakiura's file storage, at an https upload address Rakiura signs

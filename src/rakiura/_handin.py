@@ -7,6 +7,7 @@ so unsaved changes are not included.
 """
 
 import json
+import re
 from dataclasses import dataclass
 from http import HTTPStatus
 from pathlib import Path
@@ -22,6 +23,9 @@ from ._steps import PART_RE, _submit
 from ._transport import put_upload
 
 DEFAULT_FILE_NAME = "notebook.ipynb"
+# What the server takes for a file name and a title.
+NAME_MAX_CHARS = 200
+_CONTROL_CHARS_RE = re.compile(r"[\x00-\x1f\x7f]+")
 MEGABYTE = 1024 * 1024
 UPLOAD_AGAIN = "Your notebook is fine; run this cell again."
 SAVE_FIRST = "It is the last saved copy: if you changed anything since, save the notebook and run this cell again."
@@ -143,8 +147,21 @@ def _file_name(path: Any) -> str | None:
     """The bare file name of ``path`` when it is a notebook, never a folder."""
     if not isinstance(path, str) or not path.strip():
         return None
-    name = Path(path.strip()).name
-    return name if name.lower().endswith(".ipynb") else None
+    name = _CONTROL_CHARS_RE.sub("", path.strip().replace("\\", "/").rsplit("/", 1)[-1]).strip()
+    if not name.lower().endswith(".ipynb") or name.lower() == ".ipynb":
+        return None
+    if len(name) > NAME_MAX_CHARS:
+        stem, suffix = name[: -len(".ipynb")], name[-len(".ipynb") :]
+        name = stem[: NAME_MAX_CHARS - len(suffix)].rstrip() + suffix
+    return name
+
+
+def _clean_title(title: Any) -> str | None:
+    """``title`` on one line, without control characters, cut to what the server takes; None if empty."""
+    if title is None:
+        return None
+    cleaned = " ".join(_CONTROL_CHARS_RE.sub(" ", str(title)).split())
+    return cleaned[:NAME_MAX_CHARS].rstrip() or None
 
 
 def _notebook_file() -> Path | None:
@@ -211,8 +228,8 @@ def _upload_and_stage(notebook: Notebook, target: dict[str, Any], title: str | N
         )
         token = _upload(presign, notebook.data)
         body: dict[str, Any] = {"uploadToken": token}
-        if title:
-            body["title"] = str(title)
+        if title := _clean_title(title):
+            body["title"] = title
         staged = call("POST", "/notebooks/stage", body)
     except RakiuraError as exc:
         fail(str(exc))

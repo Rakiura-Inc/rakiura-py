@@ -410,3 +410,35 @@ def test_the_upload_goes_through_requests_without_redirects_netrc_or_the_key(mon
     assert "Authorization" not in kwargs["headers"]
     marker = object()
     assert kwargs["auth"](marker) is marker  # nothing from ~/.netrc is added either
+
+
+def test_a_long_or_multiline_title_is_cut_to_what_rakiura_takes(wire, notebook_file):
+    sent = wire(presigned(), (200, ""), staged())
+    assert rakiura.hand_in(step="ONB-002-D6", title="  My\ttutorial\n" + "x" * 300) is True
+    title = sent.sent[2]["body"]["title"]
+    assert len(title) == _handin.NAME_MAX_CHARS
+    assert title.startswith("My tutorial xxx")
+
+
+def test_a_blank_title_is_left_to_rakiura(wire, notebook_file):
+    sent = wire(presigned(), (200, ""), staged())
+    assert rakiura.hand_in(step="ONB-002-D6", title=" \n ") is True
+    assert sent.sent[2]["body"] == {"uploadToken": UPLOAD_TOKEN}
+
+
+@pytest.mark.parametrize(
+    ("name", "expected"),
+    [
+        ("Tutorial 1.ipynb", "Tutorial 1.ipynb"),
+        ("folder\\Copy of Tutorial.ipynb", "Copy of Tutorial.ipynb"),
+        ("a/b/c.ipynb", "c.ipynb"),
+        ("bad\x00name.ipynb", "badname.ipynb"),
+        ("x" * 300 + ".ipynb", "x" * 194 + ".ipynb"),
+        ("notes.txt", None),
+        (".ipynb", None),
+        ("", None),
+        (None, None),
+    ],
+)
+def test_file_names_are_bare_notebook_names_rakiura_takes(name, expected):
+    assert _handin._file_name(name) == expected
