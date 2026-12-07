@@ -19,6 +19,8 @@ NOTEBOOK_MAX_BYTES = 25 * 1024 * 1024
 HTTP_TIMEOUT_SECONDS = 15
 # Uploading a notebook of up to 25 MB, and Colab handing over a big notebook, can take longer.
 UPLOAD_TIMEOUT_SECONDS = 120
+# Downloading a lab's package (a wheel of a few MB) from Rakiura.
+DOWNLOAD_TIMEOUT_SECONDS = 120
 COLAB_NOTEBOOK_TIMEOUT_SECONDS = 60
 GIT_TIMEOUT_SECONDS = 5
 

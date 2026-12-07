@@ -139,6 +139,32 @@ pushed to GitHub.
   for that one file. Your key is never sent there, and the address is never printed.
 - Nothing is submitted for review unless you pass `submit=True` or run `rakiura.submit()`.
 
+## Installing your lab's package
+
+A lab can keep the package its notebooks use (habtrain, for example) in a private repository.
+Rakiura then hands it to the lab's members, so the notebook's setup cell installs it with your
+Rakiura connection instead of from GitHub:
+
+```python
+%pip install -q "rakiura @ git+https://github.com/Rakiura-Inc/rakiura-py@main"
+import rakiura
+
+rakiura.install("habtrain[orbits]")  # the package, with the extras the notebook needs
+```
+
+- If the notebook is not connected yet, it connects first: open the link it prints and click Allow.
+- Rakiura sends the package only to members of a lab that uses it. Otherwise it prints
+  `rakiura: Your Rakiura account isn't in a lab that uses this notebook yet. Ask the lab to add you.`
+- The package is downloaded from Rakiura (`GET /api/notebook/v1/packages/<name>/wheel`, with your
+  key), saved under its own file name in a temporary folder and installed with the notebook's own
+  pip (`python -m pip install "<name>[extras] @ file://..."`). The folder is removed afterwards.
+- Outside Colab (a codespace, or uv on your laptop), a package that is already installed with those
+  extras is left as it is and nothing is downloaded. Add a version, as in
+  `rakiura.install("habtrain>=0.2")`, to download it again when the installed copy is older. In Colab
+  it is always downloaded. Running it again is harmless.
+- Like every call, it prints one line when something goes wrong (offline, signed out, not in the
+  lab, pip refused) and never raises.
+
 ## Figures, numbers and files
 
 - `figures=` takes the matplotlib figures you drew on (`fig, ax = plt.subplots()`). After

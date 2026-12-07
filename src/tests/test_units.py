@@ -19,6 +19,7 @@ PUBLIC_API = {
     "checkpoint_cell",
     "done",
     "hand_in",
+    "install",
     "login",
     "logout",
     "me",
@@ -75,7 +76,7 @@ def test_public_api_is_unchanged():
 def test_version_matches_the_package_metadata():
     from importlib.metadata import version
 
-    assert rakiura.__version__ == version("rakiura") == "0.4.0"
+    assert rakiura.__version__ == version("rakiura") == "0.5.0"
 
 
 def test_rakiura_error_keeps_its_0_1_signature():
