@@ -8,6 +8,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 Nothing yet.
 
+## 0.5.0 - 2026-12-07
+
+### Added
+
+- `rakiura.install(spec)`, for example `rakiura.install("habtrain[orbits]")`, installs a lab's own
+  package from Rakiura, so a lab can keep that package in a private repository. It connects first
+  if needed (the one-click sign-in), downloads the wheel with the notebook key
+  (`GET /packages/<name>/wheel`), saves it under its own file name in a temporary folder and runs
+  `python -m pip install -q "<name>[extras] @ file://<path>"` in the notebook's Python. Rakiura
+  refusing (signed out, not in a lab that uses the package, no such package), being offline or pip
+  failing each print one plain line, Rakiura's own message when it sends one; nothing raises. pip
+  runs without `RAKIURA_KEY` in its environment. Outside Colab, a package already installed
+  with those extras (and at a version that meets one given, as in `"habtrain>=0.2"`) is left as it
+  is, so a codespace or a uv checkout downloads nothing.
+
 ## 0.4.0 - 2026-12-04
 
 ### Added

@@ -8,6 +8,7 @@ Five lines::
     rakiura.done("exercise-1", figures=[fig])               # ticks it and adds the figure
     rakiura.submit()                                        # only when you choose: sends the step for review
     rakiura.hand_in("exercise-1")                           # puts a copy of this notebook on its step
+    rakiura.install("habtrain[orbits]")                     # installs your lab's own package from Rakiura
 
 Design rules:
 
@@ -38,8 +39,8 @@ The cell-tag functions of 0.1 (``me``, ``checkpoint``, ``stage_figure`` ...)
 still work.
 
 Where things are: ``_login`` (connecting), ``_runs`` (start), ``_steps``
-(done, submit), ``_artifacts`` (stage_*), ``_handin`` (hand_in), ``_cells`` (the 0.1 cell tags),
-``_transport`` (HTTP), ``_credentials`` (the saved key).
+(done, submit), ``_artifacts`` (stage_*), ``_handin`` (hand_in), ``_install`` (install),
+``_cells`` (the 0.1 cell tags), ``_transport`` (HTTP), ``_credentials`` (the saved key).
 """
 
 from . import _credentials
@@ -51,6 +52,7 @@ from ._config import FILE_TEXT_MAX_BYTES as FILE_TEXT_MAX_BYTES
 from ._config import KEY_PREFIX as KEY_PREFIX
 from ._config import MAX_NUMBERS as MAX_NUMBERS
 from ._handin import hand_in
+from ._install import install
 from ._login import login, logout
 from ._runs import share_notebook, start
 from ._session import RakiuraError
@@ -76,6 +78,7 @@ __all__ = [
     "checkpoint_cell",
     "done",
     "hand_in",
+    "install",
     "login",
     "logout",
     "me",

@@ -7,10 +7,11 @@ required. Every failure becomes a :class:`RakiuraError` with a one-line message.
 import json
 import urllib.error
 import urllib.request
+from dataclasses import dataclass
 from typing import Any
 from urllib.parse import urlsplit
 
-from ._config import API_PREFIX, HTTP_TIMEOUT_SECONDS, UPLOAD_TIMEOUT_SECONDS, USER_AGENT
+from ._config import API_PREFIX, DOWNLOAD_TIMEOUT_SECONDS, HTTP_TIMEOUT_SECONDS, UPLOAD_TIMEOUT_SECONDS, USER_AGENT
 from ._session import RakiuraError, session
 
 Payload = dict[str, Any]
@@ -19,6 +20,8 @@ FIRST_REDIRECT_STATUS = 300
 FIRST_ERROR_STATUS = 400
 
 BASE_HEADERS = {"Accept": "application/json", "User-Agent": USER_AGENT}
+# A download is a file, or a JSON error when Rakiura says no.
+DOWNLOAD_HEADERS = {"Accept": "application/octet-stream, application/json", "User-Agent": USER_AGENT}
 # Never sent to an upload address, whatever the server's reply asks for.
 NEVER_UPLOADED_HEADERS = frozenset({"authorization", "cookie", "proxy-authorization"})
 
@@ -68,6 +71,46 @@ def _send(
     except ImportError:
         return _send_with_urllib(method, url, headers, data, timeout)
     return _send_with_requests(requests, method, url, headers, data, timeout)
+
+
+@dataclass(frozen=True)
+class Download:
+    """A reply kept as bytes: a file, or the JSON error Rakiura sent instead."""
+
+    status: int
+    data: bytes
+    headers: dict[str, str]  # names lower-cased
+
+
+def _lower_cased(headers: Any) -> dict[str, str]:
+    """Reply headers as a plain dict with lower-case names (requests' and urllib's are both case-blind)."""
+    return {name.lower(): value for name, value in (headers or {}).items()}
+
+
+def _fetch_with_requests(requests: Any, url: str, headers: dict[str, str], timeout: float) -> Download:
+    # The same no-op auth as _send_with_requests: the key's header is never replaced from ~/.netrc.
+    resp = requests.request("GET", url, headers=headers, timeout=timeout, allow_redirects=False, auth=lambda r: r)
+    return Download(resp.status_code, resp.content, _lower_cased(resp.headers))
+
+
+def _fetch_with_urllib(url: str, headers: dict[str, str], timeout: float) -> Download:
+    opener = urllib.request.build_opener(_NoRedirect())
+    # The caller only ever passes this session's Rakiura address, which url_allowed() accepted.
+    req = urllib.request.Request(url, headers=headers, method="GET")  # noqa: S310 - see above
+    try:
+        with opener.open(req, timeout=timeout) as resp:
+            return Download(resp.status, resp.read(), _lower_cased(resp.headers))
+    except urllib.error.HTTPError as http_err:
+        return Download(http_err.code, http_err.read(), _lower_cased(http_err.headers))
+
+
+def _fetch(url: str, headers: dict[str, str], timeout: float = DOWNLOAD_TIMEOUT_SECONDS) -> Download:
+    """One GET whose reply is kept as bytes, redirects NOT followed (a 3xx comes back as its status)."""
+    try:
+        import requests  # optional, and looked up on each call
+    except ImportError:
+        return _fetch_with_urllib(url, headers, timeout)
+    return _fetch_with_requests(requests, url, headers, timeout)
 
 
 def error_message(payload: Payload, status: int) -> str:
@@ -156,3 +199,16 @@ def keyed_request(method: str, path: str, body: Payload | None) -> tuple[int, Pa
     """A request to this session's Rakiura carrying this session's key."""
     headers = {**BASE_HEADERS, "Authorization": f"Bearer {session.key}"}
     return exchange(method, f"{session.url}{API_PREFIX}{path}", headers, body)
+
+
+def keyed_download(path: str) -> Download:
+    """A file from this session's Rakiura, fetched with this session's key; whatever the status.
+
+    Raises RakiuraError (code ``unreachable``) when Rakiura cannot be reached at all.
+    """
+    headers = {**DOWNLOAD_HEADERS, "Authorization": f"Bearer {session.key}"}
+    try:
+        return _fetch(f"{session.url}{API_PREFIX}{path}", headers)
+    except Exception as exc:  # offline, DNS, refused, timeout: one line, no traceback
+        msg = f"rakiura: could not reach {session.url} ({exc.__class__.__name__})."
+        raise RakiuraError(msg, "unreachable") from exc
