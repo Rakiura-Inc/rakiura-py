@@ -108,11 +108,32 @@ def _show_link(link: str, code: str) -> None:
 
         if get_ipython() is not None:
             safe_link, safe_code = html.escape(link, quote=True), html.escape(code)
-            anchor = f'<a href="{safe_link}" target="_blank" rel="noopener">Connect this notebook to Rakiura</a>'
-            display(HTML(f"{anchor} (code {safe_code})"))
+            display(HTML(_sign_in_card(safe_link, safe_code)))
     if environment() == "local" and not os.environ.get("RAKIURA_NO_BROWSER"):
         with contextlib.suppress(Exception):
             webbrowser.open(link, new=2)
+
+
+def _sign_in_card(safe_link: str, safe_code: str) -> str:
+    """A highlighted box with one button, so the sign-in step can't be missed. Inputs are already escaped."""
+    box = (
+        "border:2px solid #c2410c;border-radius:10px;padding:14px 16px;margin:8px 0;max-width:560px;"
+        "background:#fff7ed;color:#1c1917;font-family:system-ui,-apple-system,sans-serif;line-height:1.5"
+    )
+    button = (
+        "display:inline-block;background:#c2410c;color:#ffffff;text-decoration:none;font-weight:600;"
+        "padding:9px 18px;border-radius:8px;margin-top:4px"
+    )
+    code = "font-family:ui-monospace,Menlo,monospace;font-size:16px;letter-spacing:1px;font-weight:700"
+    return (
+        f'<div style="{box}">'
+        '<div style="font-weight:700;font-size:15px;margin-bottom:6px">Sign in to Rakiura to continue</div>'
+        '<div style="font-size:14px;margin-bottom:10px">'
+        f'Click the button, check the page shows the code <span style="{code}">{safe_code}</span>, '
+        "then click <b>Allow</b>. This cell carries on by itself.</div>"
+        f'<a href="{safe_link}" target="_blank" rel="noopener" style="{button}">Connect this notebook to Rakiura</a>'
+        "</div>"
+    )
 
 
 def _device_login(url: str, *, remember: bool) -> bool:

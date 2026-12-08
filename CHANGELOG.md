@@ -8,6 +8,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 Nothing yet.
 
+## 0.5.1 - 2026-12-07
+
+### Changed
+
+- In a notebook, the sign-in link is now a highlighted box with a "Connect this notebook to Rakiura"
+  button and the code to check, so it is hard to miss. The printed line stays for terminals and logs.
+
 ## 0.5.0 - 2026-12-07
 
 ### Added
