@@ -442,3 +442,22 @@ def test_a_blank_title_is_left_to_rakiura(wire, notebook_file):
 )
 def test_file_names_are_bare_notebook_names_rakiura_takes(name, expected):
     assert _handin._file_name(name) == expected
+
+
+def test_staged_line_points_at_the_submit_button_on_the_step(wire, notebook_file, capsys):
+    rakiura._session.run_id = "run_1"
+    url = "https://labs.rakiura.co/lab/deliverables/d-onb-1"
+    tail = f"Submit it with rakiura.submit() or from the step page: {url}"
+    wire(presigned(), (200, ""), staged(message=f"Your notebook is staged on ONB-002-D6. {tail}"))
+    assert rakiura.hand_in("exercise-1") is True
+    lines = capsys.readouterr().out.strip().splitlines()
+    assert lines[-2] == (
+        "rakiura: Your notebook is staged on ONB-002-D6. "
+        f"To send it for review, press Submit for review on the step: {url}"
+    )
+    assert "rakiura.submit" not in lines[-2]
+
+
+def test_a_staged_line_without_the_submit_tail_is_kept_as_it_is():
+    message = "This notebook is already part of your submission on ONB-002-D6: https://x/deliverables/d"
+    assert _handin._point_at_submit(message) == message

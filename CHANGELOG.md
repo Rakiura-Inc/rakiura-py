@@ -8,6 +8,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 Nothing yet.
 
+## 0.5.2 - 2026-12-08
+
+### Changed
+
+- After `rakiura.hand_in(...)`, the line that says the notebook is on the step now ends by pointing at
+  the step's **Submit for review** button and its link, instead of "Submit it with rakiura.submit() or
+  from the step page".
+
 ## 0.5.1 - 2026-12-07
 
 ### Changed

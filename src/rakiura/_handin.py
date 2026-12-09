@@ -29,6 +29,9 @@ _CONTROL_CHARS_RE = re.compile(r"[\x00-\x1f\x7f]+")
 MEGABYTE = 1024 * 1024
 UPLOAD_AGAIN = "Your notebook is fine; run this cell again."
 SAVE_FIRST = "It is the last saved copy: if you changed anything since, save the notebook and run this cell again."
+# Rakiura's staged line ends by pointing at rakiura.submit() "or the step page"; the notebook says which button.
+_SUBMIT_TAIL_RE = re.compile(r"\s*Submit it with rakiura\.submit\(\) or from the step page: (\S+)\s*$")
+SUBMIT_ON_STEP = "To send it for review, press Submit for review on the step: {url}"
 
 
 @dataclass
@@ -235,7 +238,7 @@ def _upload_and_stage(notebook: Notebook, target: dict[str, Any], title: str | N
         fail(str(exc))
         return False
     message = staged.get("message")
-    say(f"rakiura: {message}" if isinstance(message, str) and message else _staged_line(staged))
+    say(f"rakiura: {_point_at_submit(message)}" if isinstance(message, str) and message else _staged_line(staged))
     if notebook.saved_copy:
         say(f"rakiura: {SAVE_FIRST}")
     return True
@@ -258,6 +261,15 @@ def _upload(presign: dict[str, Any], data: bytes) -> str:
         msg = f"rakiura: the notebook upload did not go through (HTTP {status}). {UPLOAD_AGAIN}"
         raise RakiuraError(msg, status=status)
     return token
+
+
+def _point_at_submit(message: str) -> str:
+    """Rakiura's staged line, ending with the button to press on the step instead of a call to run."""
+    tail = _SUBMIT_TAIL_RE.search(message)
+    if tail is None:
+        return message
+    head = message[: tail.start()].rstrip()
+    return f"{head} {SUBMIT_ON_STEP.format(url=tail.group(1))}"
 
 
 def _staged_line(staged: dict[str, Any]) -> str:
